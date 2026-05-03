@@ -1,0 +1,71 @@
+const int pwmPin = 9;
+const int in1 = 12;
+const int in2 = 13;
+
+String lineBuf = "";
+
+void setup() {
+  Serial.begin(115200);
+
+  pinMode(pwmPin, OUTPUT);
+  pinMode(in1, OUTPUT);
+  pinMode(in2, OUTPUT);
+
+  stopMotor();
+}
+
+void loop() {
+  while (Serial.available() > 0) {
+    char c = (char)Serial.read();
+    if (c == '\n') {
+      handleLine(lineBuf);
+      lineBuf = "";
+    } else {
+      lineBuf += c;
+    }
+  }
+}
+
+void handleLine(String s) {
+  // format: u,kp,ki,kd
+  float u, kp, ki, kd;
+  int p1 = s.indexOf(',');
+  int p2 = s.indexOf(',', p1 + 1);
+  int p3 = s.indexOf(',', p2 + 1);
+
+  if (p1 < 0 || p2 < 0 || p3 < 0) return;
+
+  u  = s.substring(0, p1).toFloat();
+  kp = s.substring(p1 + 1, p2).toFloat();
+  ki = s.substring(p2 + 1, p3).toFloat();
+  kd = s.substring(p3 + 1).toFloat();
+
+  // You can add safety logic here
+  int pwm = (int)constrain(abs(u), 0, 255);
+
+  if (u >= 0) {
+    digitalWrite(in1, HIGH);
+    digitalWrite(in2, LOW);
+    analogWrite(pwmPin, pwm);
+  } else {
+    digitalWrite(in1, LOW);
+    digitalWrite(in2, HIGH);
+    analogWrite(pwmPin, pwm);
+  }
+
+  // Optional debug
+  Serial.print("ACK,");
+  Serial.print(u, 3);
+  Serial.print(",");
+  Serial.print(kp, 3);
+  Serial.print(",");
+  Serial.print(ki, 3);
+  Serial.print(",");
+  Serial.println(kd, 3);
+}
+
+void stopMotor() {
+  digitalWrite(in1, LOW);
+  digitalWrite(in2, LOW);
+  analogWrite(pwmPin, 0);
+}
